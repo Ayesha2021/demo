@@ -1,0 +1,33 @@
+# Stage 1: Builder
+FROM pytorch/pytorch:2.9.1-cuda12.6-cudnn9-runtime AS builder
+
+WORKDIR /app
+
+# Install Python dependencies
+RUN pip install --no-cache-dir \
+    flask \
+    pillow \
+    numpy \
+    gunicorn
+
+# Copy app source
+COPY . .
+
+# Stage 2: Slim runtime
+#FROM nvidia/cuda:12.6.2-cudnn9-runtime-ubuntu22.04
+FROM nvidia/cuda:12.6.0-cudnn-runtime-ubuntu22.04
+
+WORKDIR /app
+
+# Copy Python dependencies
+
+#COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY --from=builder /opt/conda/lib/python3.11/site-packages /opt/conda/lib/python3.11/site-packages
+
+# Copy app source
+COPY --from=builder /app .
+
+EXPOSE 5000
+
+#CMD ["gunicorn", "-b", "0.0.0.0:5000", "ResNetDemo:app"]
+CMD ["python3", "ResNetDemo.py"]

@@ -1,0 +1,40 @@
+# ---------- STAGE 1: builder ----------
+FROM pytorch/pytorch:2.9.1-cuda12.6-cudnn9-runtime AS builder
+
+WORKDIR /install
+
+# Upgrade pip
+RUN pip install --upgrade pip
+
+# Install Python dependencies into a separate folder
+RUN pip install --no-cache-dir \
+    flask \
+    pillow \
+    numpy \
+    torchvision \
+    gunicorn \
+    --target=/install
+
+#stage 2: final image 
+# ---------- STAGE 2: runtime ----------
+FROM pytorch/pytorch:2.9.1-cuda12.6-cudnn9-runtime
+
+ENV PYTHONUNBUFFERED=1
+ENV BACKEND=pytorch
+ENV FLASK_ENV=production
+
+WORKDIR /app
+
+# Copy installed dependencies from builder
+COPY --from=builder /install /usr/local/lib/python3.10/site-packages
+
+# Copy application source
+COPY . .
+
+# Expose Flask port
+EXPOSE 5000
+
+# Run with Gunicorn (production)
+#CMD ["gunicorn", "-b", "0.0.0.0:5000", "app:app"]
+CMD ["python","ResNetDemo.py"]
+
